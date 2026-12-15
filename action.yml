@@ -1,5 +1,9 @@
 name: errkit
-description: Fail CI when generated error catalogs drift from errkit.json (runs `bun run errors`, then fails on any diff).
+description: Fail CI when generated error catalogs drift from errkit.json (runs `bun run errors`, then fails on any diff)
+
+branding:
+  icon: 'tag'
+  color: 'blue'
 
 runs:
   using: composite
