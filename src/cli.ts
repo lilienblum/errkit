@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-import { resolve, dirname, relative, join, basename } from "node:path";
+import {
+  resolve,
+  dirname,
+  relative,
+  join,
+  basename,
+  isAbsolute,
+} from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
 import {
@@ -13,6 +20,8 @@ import {
   hasMarker,
   markerFor,
   langFromPath,
+  PROJECT_URL,
+  REGENERATE_COMMAND,
   type Lang,
   type Config,
   type Output,
@@ -68,14 +77,19 @@ async function writeFileAtomic(path: string, content: string): Promise<void> {
   }
 }
 
-function usage(): never {
-  process.stderr.write(
-    `Usage:
+const USAGE = `Usage:
   errkit init              Create errkit.json in the current directory
   errkit generate          Read errkit.json, backfill codes, write output files
                            (aliases: gen, g)
-`,
-  );
+  errkit --help            Show this help
+
+Workflow: edit errkit.json (never the generated files), then run
+\`${REGENERATE_COMMAND}\`.
+Docs: ${PROJECT_URL}
+`;
+
+function usage(): never {
+  process.stderr.write(USAGE);
   process.exit(1);
 }
 
@@ -90,7 +104,9 @@ async function cmdInit(): Promise<void> {
     fail(`Failed to write ${formatPath(target)}`);
   }
   process.stdout.write(`Created ${formatPath(target)}\n`);
-  process.stdout.write(`Next: edit it, then run \`errkit generate\`.\n`);
+  process.stdout.write(
+    `Next: edit it, then run \`${REGENERATE_COMMAND}\`.\n`,
+  );
 }
 
 function goPackageName(output: Output): string {
@@ -111,8 +127,17 @@ async function writeOutput(
     process.stderr.write(`warning: ${w}\n`);
   }
   const absPath = resolve(configDir, output.path);
+  const sourcePath = relative(
+    dirname(absPath),
+    join(configDir, CONFIG_FILENAME),
+  ).replace(/\\/g, "/");
+  const source = isAbsolute(sourcePath)
+    ? CONFIG_FILENAME
+    : sourcePath.startsWith(".")
+      ? sourcePath
+      : `./${sourcePath}`;
 
-  const rendered = renderOutput(lang, entries, output);
+  const rendered = renderOutput(lang, entries, output, source);
 
   if (existsSync(absPath)) {
     const existing = await readFile(absPath, "utf8");
@@ -138,16 +163,17 @@ function renderOutput(
   lang: Lang,
   entries: ReturnType<typeof collectEntries>["entries"],
   output: Output,
+  source: string,
 ): string {
-  if (lang === "ts") return renderTs(entries);
-  if (lang === "go") return renderGo(entries, goPackageName(output));
-  return renderRust(entries);
+  if (lang === "ts") return renderTs(entries, { source });
+  if (lang === "go") return renderGo(entries, goPackageName(output), { source });
+  return renderRust(entries, { source });
 }
 
 async function cmdGenerate(): Promise<void> {
   const configPath = await findConfig(process.cwd());
   if (!configPath) {
-    fail(`${CONFIG_FILENAME} not found. Run \`errkit init\` first.`);
+    fail(`${CONFIG_FILENAME} not found. Run \`bunx errkit init\` first.`);
   }
 
   let raw = await readFile(configPath, "utf8");
@@ -209,6 +235,22 @@ async function cmdGenerate(): Promise<void> {
 
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === "--help" || cmd === "-h" || cmd === "help") {
+    if (rest.length > 0) fail(`unexpected argument: ${rest[0]}`);
+    process.stdout.write(USAGE);
+    return;
+  }
+  if (
+    (cmd === "init" ||
+      cmd === "generate" ||
+      cmd === "gen" ||
+      cmd === "g") &&
+    rest.length === 1 &&
+    (rest[0] === "--help" || rest[0] === "-h")
+  ) {
+    process.stdout.write(USAGE);
+    return;
+  }
   if (cmd === "init") {
     if (rest.length > 0) fail(`unexpected argument: ${rest[0]}`);
     await cmdInit();

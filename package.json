@@ -1,6 +1,6 @@
 {
   "name": "errkit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Declare errors once and generate TypeScript, Go, and Rust error code catalogs.",
   "keywords": [
     "errors",
@@ -12,6 +12,11 @@
   ],
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lilienblum/errkit.git"
+  },
+  "homepage": "https://github.com/lilienblum/errkit",
   "bin": {
     "errkit": "dist/cli.js"
   },
