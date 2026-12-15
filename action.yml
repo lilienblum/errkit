@@ -9,14 +9,6 @@ runs:
   using: composite
   steps:
     - uses: oven-sh/setup-bun@v2
-    - name: Install dependencies
-      shell: bash
-      run: |
-        if [ -f bun.lock ] || [ -f bun.lockb ]; then
-          bun install --frozen-lockfile
-        else
-          bun install
-        fi
     - name: Check generated error catalogs
       shell: bash
       run: |

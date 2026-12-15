@@ -1,6 +1,6 @@
 {
   "name": "errkit",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Declare errors once and generate TypeScript, Go, and Rust error code catalogs.",
   "keywords": [
     "errors",

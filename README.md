@@ -188,7 +188,7 @@ Generated files are not the place to make changes — an agent that opens one sh
 
 ## Keep generated catalogs in sync in CI
 
-Fail CI when `errkit.json` and the generated files drift (for example, codes not yet backfilled, or a generated file edited by hand). Add an `errors` script that regenerates, commit `errkit.json`, the generated files, and `bun.lock`, then add the errkit action — no separate repo needed:
+Fail CI when `errkit.json` and the generated files drift (for example, codes not yet backfilled, or a generated file edited by hand). Add an `errors` script that regenerates via bunx (so the action needs no install step), commit `errkit.json` and the generated files, then add the errkit action — no separate repo needed:
 
 ```jsonc
 // package.json
@@ -209,7 +209,7 @@ jobs:
       - uses: lilienblum/errkit@main
 ```
 
-The action ([`action.yml`](action.yml) at the root of this repo — a composite action, which is what keeps the `uses:` reference short) sets up Bun, installs dependencies, then runs:
+The action ([`action.yml`](action.yml) at the root of this repo — a composite action, which is what keeps the `uses:` reference short) sets up Bun, then runs:
 
 ```bash
 bun run errors
